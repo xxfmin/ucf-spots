@@ -21,6 +21,8 @@ from selenium.common.exceptions import (
 )
 
 from parsers import (
+    count_rendered_sections,
+    count_reported_sections,
     TimeSlot,
     Location,
     Section,
@@ -188,7 +190,141 @@ def dismiss_overflow_confirmation(driver: webdriver.Chrome, subject_code: str, t
     return False
 
 
-def search_subject(driver: webdriver.Chrome, subject_code: str, career: str = "", debug: bool = False, term_code: str = "SP26") -> str:
+OPEN_ONLY_CHECKBOX_ID = "SSR_CLSRCH_WRK_SSR_OPEN_ONLY$6"
+OPEN_ONLY_HIDDEN_ID = "SSR_CLSRCH_WRK_SSR_OPEN_ONLY$chk$6"
+
+# PeopleSoft reads the hidden companion field, not the checkbox. The checkbox
+# renders unchecked with the hidden field blank, and a blank is treated as
+# "open classes only" -- so a scrape that merely observes the checkbox as
+# unselected still silently drops every full section. Only the checkbox's
+# onclick writes 'N', and clicking is unreliable here (a double toggle leaves
+# the search returning nothing), so set both directly.
+_DISABLE_OPEN_ONLY_JS = """
+var cb = document.getElementById(arguments[0]);
+var hidden = document.getElementById(arguments[1]);
+if (cb) { cb.checked = false; }
+if (!hidden) { return 'no-hidden-field'; }
+hidden.value = 'N';
+return hidden.value;
+"""
+
+
+def disable_open_only(driver: webdriver.Chrome) -> bool:
+    """Turn off the "Show Open Classes Only" filter. Returns True on success."""
+    try:
+        result = driver.execute_script(
+            _DISABLE_OPEN_ONLY_JS, OPEN_ONLY_CHECKBOX_ID, OPEN_ONLY_HIDDEN_ID
+        )
+    except JavascriptException as e:
+        logger.warning("Could not disable 'Show Open Classes Only': %s", e)
+        return False
+    if result != "N":
+        logger.warning("'Show Open Classes Only' opt-out did not stick: %s", result)
+        return False
+    return True
+
+
+CATALOG_NBR_ID = "SSR_CLSRCH_WRK_CATALOG_NBR$1"
+CATALOG_OP_ID = "SSR_CLSRCH_WRK_SSR_EXACT_MATCH1$1"
+
+# PeopleSoft's catalog-number operator offers no "between", so a range is
+# expressed as one bound per search: 'T' (<=) and 'G' (>=). Splitting a
+# subject at the upper/lower division boundary keeps each half under the
+# 300-class cap for every subject observed so far.
+CATALOG_SPLITS = [("T", "2999"), ("G", "3000")]
+
+
+# These fields live in PeopleSoft's collapsed "Additional Search Criteria"
+# panel, so they are present in the DOM but not interactable -- native
+# send_keys raises "element not interactable", which surfaces as a driver
+# crash and loses the subject. Assign the values and dispatch change so the
+# page's own onchange (addchg_win0) still registers the edit.
+_APPLY_CATALOG_JS = """
+var op = document.getElementById(arguments[0]);
+var nbr = document.getElementById(arguments[1]);
+if (!op || !nbr) { return 'missing-field'; }
+op.value = arguments[2];
+op.dispatchEvent(new Event('change', {bubbles: true}));
+nbr.value = arguments[3];
+nbr.dispatchEvent(new Event('change', {bubbles: true}));
+return op.value + '|' + nbr.value;
+"""
+
+
+def apply_catalog_filter(driver: webdriver.Chrome, operator: str, number: str) -> bool:
+    """Restrict the search to a catalog-number range. Returns True on success."""
+    try:
+        result = driver.execute_script(
+            _APPLY_CATALOG_JS, CATALOG_OP_ID, CATALOG_NBR_ID, operator, number,
+        )
+    except JavascriptException as e:
+        logger.warning("Could not apply catalog filter %s %s: %s", operator, number, e)
+        return False
+    if result != f"{operator}|{number}":
+        logger.warning(
+            "Catalog filter %s %s did not stick: %s", operator, number, result,
+        )
+        return False
+    logger.info("Restricted catalog number: %s %s", operator, number)
+    return True
+
+
+LOCATION_DROPDOWN_ID = "SSR_CLSRCH_WRK_LOCATION$4"
+
+
+def select_main_campus(driver: webdriver.Chrome, attempts: int = 3) -> bool:
+    """Set the campus filter to Main Campus, retrying within the page.
+
+    Choosing the location fires an AJAX re-render that routinely staled the
+    element mid-selection, leaving the filter unset. Re-finding the dropdown
+    and trying again is far cheaper -- and far more reliable -- than failing
+    the search and re-navigating from scratch.
+    """
+    for attempt in range(attempts):
+        try:
+            dropdown = Select(driver.find_element(By.ID, LOCATION_DROPDOWN_ID))
+            for option in dropdown.options:
+                if "Main" in option.text or "Orlando" in option.text:
+                    dropdown.select_by_visible_text(option.text)
+                    break
+            WebDriverWait(driver, 10).until(
+                EC.presence_of_element_located((By.ID, OPEN_ONLY_CHECKBOX_ID))
+            )
+            time.sleep(0.3)  # AJAX settle
+        except (NoSuchElementException, StaleElementReferenceException,
+                TimeoutException) as e:
+            logger.debug("Location selection attempt %d failed: %s", attempt + 1, e)
+        if verify_main_campus(driver):
+            if attempt:
+                logger.info("Campus filter set on attempt %d", attempt + 1)
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def verify_main_campus(driver: webdriver.Chrome) -> bool:
+    """Confirm the campus filter survived PeopleSoft's form re-renders.
+
+    Selecting the location goes stale often, and the failure is silent: the
+    search then covers every campus. That is how FA26 picked up Downtown
+    rooms (CMB, OTC5) for DIG, which do not belong on a main-campus map.
+    """
+    try:
+        selected = Select(
+            driver.find_element(By.ID, LOCATION_DROPDOWN_ID)
+        ).first_selected_option.text
+    except (NoSuchElementException, StaleElementReferenceException) as e:
+        logger.warning("Could not read location dropdown: %s", e)
+        return False
+    if "Main" not in selected and "Orlando" not in selected:
+        logger.warning("Campus filter not applied (selected %r)", selected)
+        return False
+    return True
+
+
+def search_subject(driver: webdriver.Chrome, subject_code: str, career: str = "",
+                   debug: bool = False, term_code: str = "SP26",
+                   catalog: Optional[tuple] = None) -> str:
     """
     Execute search for a specific subject and return the results HTML.
 
@@ -200,7 +336,8 @@ def search_subject(driver: webdriver.Chrome, subject_code: str, career: str = ""
     4. Select "Main Campus (Orlando)" for Location
     5. Untick "Show Open Classes Only"
     6. Select Course Career (blank = all careers) -- LAST, no field touched after
-    7. Click Search and wait for results
+    7. Re-untick "Show Open Classes Only" (the career AJAX resets it)
+    8. Click Search and wait for results
     """
     debug_dir = Path(__file__).parent / "debug"
     
@@ -256,6 +393,12 @@ def search_subject(driver: webdriver.Chrome, subject_code: str, career: str = ""
             logger.error("Could not find subject field!")
             return ""
 
+        # 1b. Narrow by catalog number when the caller is splitting an
+        # overflowing subject. Neither of these fields posts the form (only
+        # the career dropdown does), so they are safe to set here.
+        if catalog:
+            apply_catalog_filter(driver, catalog[0], catalog[1])
+
         # 2. Tick "Verify Search" checkbox
         try:
             verify_checkbox = driver.find_element(By.ID, "FX_CLSSRCH_DER_FLAG")
@@ -268,29 +411,13 @@ def search_subject(driver: webdriver.Chrome, subject_code: str, career: str = ""
         time.sleep(0.2)  # PeopleSoft checkbox AJAX buffer
 
         # 3. Select Location - Main Campus (Orlando)
-        try:
-            location_dropdown = Select(driver.find_element(By.ID, "SSR_CLSRCH_WRK_LOCATION$4"))
-            for option in location_dropdown.options:
-                if 'Main' in option.text or 'Orlando' in option.text:
-                    location_dropdown.select_by_visible_text(option.text)
-                    logger.info("Set location to: %s", option.text)
-                    break
-            WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.ID, "SSR_CLSRCH_WRK_SSR_OPEN_ONLY$6"))
-            )
-            time.sleep(0.3)  # AJAX settle
-        except (NoSuchElementException, StaleElementReferenceException, TimeoutException) as e:
-            logger.warning("Location dropdown issue (may be okay): %s", e)
+        if not select_main_campus(driver):
+            logger.warning("Campus filter would not stick for %s", subject_code)
+            return ""
 
-        # 4. Untick "Show Open Classes Only"
-        try:
-            open_checkbox = driver.find_element(By.ID, "SSR_CLSRCH_WRK_SSR_OPEN_ONLY$6")
-            if open_checkbox.is_selected():
-                open_checkbox.click()
-                logger.info("Unchecked 'Show Open Classes Only'")
-                time.sleep(0.2)  # checkbox AJAX settle
-        except NoSuchElementException:
-            logger.warning("Open only checkbox not found")
+        # 4. Untick "Show Open Classes Only". Re-applied after the career
+        # dropdown below, because that AJAX re-render resets it.
+        disable_open_only(driver)
 
         # 5. Set Course Career LAST, so no subsequent AJAX re-renders it.
         # PeopleSoft reverts the dropdown to UGRD on every form refresh, so
@@ -325,7 +452,12 @@ def search_subject(driver: webdriver.Chrome, subject_code: str, career: str = ""
         if debug:
             driver.save_screenshot(str(debug_dir / f"{subject_code}_before_search.png"))
 
-        # 6. Click Search button
+        # 6. Re-apply the open-only opt-out. Selecting the career above
+        # re-renders the form and restores PeopleSoft's default, so this must
+        # be the last thing touched before the search is submitted.
+        disable_open_only(driver)
+
+        # 7. Click Search button
         driver.execute_script("arguments[0].click();", search_button)
         logger.info("Clicked search...")
 
@@ -339,7 +471,7 @@ def search_subject(driver: webdriver.Chrome, subject_code: str, career: str = ""
 
         # Wait for results page to load - look for EITHER results OR no-results message
         try:
-            WebDriverWait(driver, 60).until(
+            WebDriverWait(driver, RESULTS_WAIT_TIMEOUT).until(
                 lambda d: (
                     d.find_elements(By.XPATH, "//*[contains(text(), 'class section')]")
                     or d.find_elements(By.ID, "DERIVED_CLSMSG_ERROR_TEXT")
@@ -350,15 +482,14 @@ def search_subject(driver: webdriver.Chrome, subject_code: str, career: str = ""
                 driver.save_screenshot(str(debug_dir / f"{subject_code}_no_results.png"))
                 with open(debug_dir / f"{subject_code}_no_results.html", "w", encoding="utf-8") as f:
                     f.write(driver.page_source)
-            # A 45s timeout on the results wait strongly correlates with
-            # PeopleSoft's result-set cap for huge departments (EEL, PHY, OCE)
-            # where the cap-exceeded message never finishes rendering. Return
-            # OVERFLOW so scrape_subject_with_retry can retry with a narrower
-            # UGRD+GRAD split. If the timeout was actually a network hiccup,
-            # the split retry will simply time out again and the caller will
-            # fall back to the normal failure path.
-            logger.warning("Timeout waiting for results for %s (treating as overflow)", subject_code)
-            return OVERFLOW_SENTINEL
+            # The results wait times out for two unrelated reasons: a huge
+            # department (EEL, PHY, OCE) whose cap-exceeded message never
+            # finishes rendering, and an ordinary slow page. They are
+            # indistinguishable here, so report TIMEOUT and let
+            # _search_single_career_with_retry retry. Only once every retry
+            # has timed out does it conclude overflow and split the careers.
+            logger.warning("Timeout waiting for results for %s", subject_code)
+            return TIMEOUT_SENTINEL
 
         # Check if we got an error message. PeopleSoft uses the same element
         # for both "no results" and "too many results (narrow your search)",
@@ -379,13 +510,28 @@ def search_subject(driver: webdriver.Chrome, subject_code: str, career: str = ""
         # Expand all course sections to see section details
         expand_all_sections(driver)
 
+        page_source = driver.page_source
+
         # Debug: Save final state
         if debug:
             driver.save_screenshot(str(debug_dir / f"{subject_code}_results.png"))
             with open(debug_dir / f"{subject_code}_results.html", "w", encoding="utf-8") as f:
-                f.write(driver.page_source)
+                f.write(page_source)
 
-        return driver.page_source
+        # Trust the page only when it rendered everything it says it found.
+        # A short page is either a silent truncation of an oversized result
+        # set or a half-rendered one; both are answered by narrowing the
+        # search, and both are invisible without this check.
+        reported = count_reported_sections(page_source)
+        rendered = count_rendered_sections(page_source)
+        if reported is not None and rendered < reported:
+            logger.warning(
+                "Partial results for %s: page reports %d sections, rendered %d",
+                subject_code, reported, rendered,
+            )
+            return OVERFLOW_SENTINEL
+
+        return page_source
 
     except TimeoutException as e:
         logger.error("Timeout while searching for %s: %s", subject_code, e)
@@ -467,6 +613,13 @@ def save_data(subjects: List[Subject], term_code: str = "SP26", output_path: Opt
 MAX_RETRIES = 3
 RETRY_BASE_DELAY = 2.0
 
+# A results-wait timeout costs RESULTS_WAIT_TIMEOUT seconds, so retry it
+# far less eagerly than a cheap failure before concluding overflow.
+TIMEOUT_MAX_RETRIES = 1
+
+# Career levels to try when a blank-career search exceeds the class cap.
+SPLIT_CAREERS = ["UGRD", "GRAD", "MED", "OTHR"]
+
 # Restart the browser every N subjects to prevent chromedriver memory/state
 # accumulation that causes crashes on long scraping runs.
 BROWSER_RESTART_INTERVAL = 40
@@ -482,6 +635,15 @@ NO_RESULTS_SENTINEL = "__NO_RESULTS__"
 # scrape_subject_with_retry handles this by splitting a blank-career search
 # into explicit UGRD + GRAD passes.
 OVERFLOW_SENTINEL = "__OVERFLOW__"
+
+# Sentinel returned when the results wait expired without the page rendering
+# either results or an error message. Unlike OVERFLOW this is retryable: a
+# slow page often loads fine on the next attempt, and treating it as overflow
+# sent small subjects (ACG, ARH, BCH) down the lossy career-split path.
+TIMEOUT_SENTINEL = "__TIMEOUT__"
+
+# Seconds to wait for a search's results (or error message) to render.
+RESULTS_WAIT_TIMEOUT = 90
 
 
 def _checkpoint_path(term_code: str) -> Path:
@@ -525,11 +687,15 @@ def _search_single_career_with_retry(
     career: str,
     debug: bool,
     term_code: str = "SP26",
+    catalog: Optional[tuple] = None,
 ) -> str:
-    """Search a single career level with exponential backoff on failure."""
+    """Search one career (optionally one catalog range) with backoff on failure."""
     for attempt in range(MAX_RETRIES + 1):
         try:
-            html_content = search_subject(driver, code, career=career, debug=debug, term_code=term_code)
+            html_content = search_subject(
+                driver, code, career=career, debug=debug,
+                term_code=term_code, catalog=catalog,
+            )
         except WebDriverException:
             raise  # Let caller handle driver crashes
         if html_content == NO_RESULTS_SENTINEL:
@@ -538,7 +704,17 @@ def _search_single_career_with_retry(
             # Don't retry overflow -- the result set won't shrink on its own.
             # Let the caller decide whether to narrow the search.
             return OVERFLOW_SENTINEL
-        if html_content:
+        if html_content == TIMEOUT_SENTINEL:
+            # A page too large to render times out instead of reporting the
+            # cap. Retrying that costs a minute and a half each time, so give
+            # it one extra attempt and then let the caller narrow the search.
+            if attempt >= TIMEOUT_MAX_RETRIES:
+                logger.warning(
+                    "%s [%s] timed out on %d attempts, treating as overflow",
+                    code, career or "blank", attempt + 1,
+                )
+                return OVERFLOW_SENTINEL
+        elif html_content:
             return html_content
         if attempt < MAX_RETRIES:
             delay = RETRY_BASE_DELAY * (2 ** attempt)
@@ -550,6 +726,100 @@ def _search_single_career_with_retry(
     return ""
 
 
+def _section_key(section: Section) -> tuple:
+    """Identity of a meeting pattern, for deduping across search buckets."""
+    time_slot = section.time
+    location = section.location
+    return (
+        tuple(section.days or ()),
+        (time_slot.start, time_slot.end) if time_slot else None,
+        (location.building, location.room) if location else None,
+        section.start_date,
+        section.end_date,
+    )
+
+
+def _merge_courses(all_courses: dict, courses: list) -> None:
+    """Merge parsed courses into the accumulator, deduping by course number."""
+    for course in courses:
+        existing = all_courses.get(course.number)
+        if existing is None:
+            all_courses[course.number] = course
+            continue
+        # The same course can appear in more than one bucket (a catalog split
+        # boundary, or a course offered at two career levels). Keep the union
+        # of meeting patterns without duplicating the shared ones.
+        seen = {_section_key(s) for s in existing.sections}
+        for section in course.sections:
+            key = _section_key(section)
+            if key not in seen:
+                seen.add(key)
+                existing.sections.append(section)
+
+
+def _scrape_career(
+    driver: webdriver.Chrome,
+    code: str,
+    career: str,
+    debug: bool,
+    term_code: str,
+    all_courses: dict,
+    allow_catalog_split: bool = True,
+) -> str:
+    """Scrape one career level, splitting by catalog number if it overflows.
+
+    Career is the cleaner partition, so the blank-career pass sets
+    allow_catalog_split=False and reports "overflow" to let the caller split
+    by career first. Catalog ranges then narrow whichever career is still
+    over the cap.
+
+    Returns "ok" (results or a legitimate empty), "overflow", or "failed".
+    """
+    career_label = career or "blank"
+    result = _search_single_career_with_retry(
+        driver, code, career, debug, term_code=term_code,
+    )
+    if result == NO_RESULTS_SENTINEL:
+        logger.info("  [%s %s] No results", code, career_label)
+        return "ok"
+    if result and result != OVERFLOW_SENTINEL:
+        courses = scrape_search_results(result)
+        _merge_courses(all_courses, courses)
+        logger.info("  [%s %s] %d courses parsed", code, career_label, len(courses))
+        return "ok"
+    if not result:
+        logger.warning("  [%s %s] Failed after %d retries", code, career_label, MAX_RETRIES)
+        return "failed"
+    if not allow_catalog_split:
+        logger.info("  [%s %s] Overflow", code, career_label)
+        return "overflow"
+
+    # Overflow: narrow to catalog-number ranges and take the union. A bucket
+    # that still overflows is logged and skipped rather than discarding the
+    # buckets that did succeed -- partial data beats dropping the subject.
+    logger.info("  [%s %s] Overflow, splitting by catalog number", code, career_label)
+    succeeded = False
+    for operator, number in CATALOG_SPLITS:
+        bucket = _search_single_career_with_retry(
+            driver, code, career, debug, term_code=term_code,
+            catalog=(operator, number),
+        )
+        label = f"{code} {career_label} {operator}{number}"
+        if bucket == NO_RESULTS_SENTINEL:
+            logger.info("  [%s] No results", label)
+            succeeded = True
+        elif bucket == OVERFLOW_SENTINEL:
+            logger.warning("  [%s] Still overflows; data for this range is incomplete", label)
+        elif bucket:
+            courses = scrape_search_results(bucket)
+            _merge_courses(all_courses, courses)
+            logger.info("  [%s] %d courses parsed", label, len(courses))
+            succeeded = True
+        else:
+            logger.warning("  [%s] Failed after %d retries", label, MAX_RETRIES)
+    return "ok" if succeeded else "overflow"
+
+
 def scrape_subject_with_retry(
     driver: webdriver.Chrome,
     code: str,
@@ -557,70 +827,53 @@ def scrape_subject_with_retry(
     careers: Optional[List[str]] = None,
     term_code: str = "SP26",
 ) -> list:
-    """Scrape a subject across the given career levels and merge the courses.
+    """Scrape a subject and return its merged courses.
 
-    By default a single blank-career ("") search is issued; PeopleSoft treats
-    that as "all careers" and returns UGRD + GRAD + MED + OTHR in one pass,
-    provided the career dropdown is set LAST (see search_subject). The
-    multi-career loop is retained only as a debugging escape hatch.
+    A single blank-career ("") search is issued first; PeopleSoft treats that
+    as "all careers" and returns UGRD + GRAD + MED + OTHR in one pass,
+    provided the career dropdown is set LAST (see search_subject).
 
-    Args:
-        careers: Career levels to query. Defaults to CAREER_LEVELS ([""]).
+    When a search exceeds PeopleSoft's 300-class cap the query is narrowed in
+    two stages: first into explicit career levels, then -- for any career that
+    still overflows -- into catalog-number ranges. Each stage keeps whatever
+    the successful buckets returned.
 
     Returns:
-        - List of Course objects (merged across all careers, deduped by number)
-        - Empty list if all career searches returned no results or failed
+        - List of Course objects, deduped and merged across every bucket
+        - Empty list if nothing succeeded
     """
     if careers is None:
         careers = CAREER_LEVELS
     all_courses: dict = {}  # course_number -> Course
-    any_results_or_no_results = False
-    hit_overflow = False
+    any_success = False
+    overflowed = False
 
+    # The blank pass covers every career at once. Don't narrow it by catalog
+    # number here: a partly-successful catalog split would mask the overflow
+    # and skip the career split, which is the better partition.
     for career in careers:
-        result = _search_single_career_with_retry(driver, code, career, debug, term_code=term_code)
-        career_label = career or "blank"
-        if result == NO_RESULTS_SENTINEL:
-            any_results_or_no_results = True
-            logger.info("  [%s %s] No results", code, career_label)
-            continue
-        if result == OVERFLOW_SENTINEL:
-            hit_overflow = True
-            logger.info("  [%s %s] Overflow (too many results)", code, career_label)
-            continue
-        if not result:
-            logger.warning("  [%s %s] Failed after %d retries", code, career_label, MAX_RETRIES)
-            continue
-
-        any_results_or_no_results = True
-        courses = scrape_search_results(result)
-        for course in courses:
-            if course.number not in all_courses:
-                all_courses[course.number] = course
-            else:
-                # Merge sections from the same course found in multiple careers
-                # (rare but possible)
-                existing = all_courses[course.number]
-                existing.sections.extend(course.sections)
-        logger.info("  [%s %s] %d courses parsed", code, career_label, len(courses))
-
-    # Overflow fallback: a blank-career search that hit PeopleSoft's result
-    # cap returns nothing usable. Retry the same subject with explicit
-    # UGRD + GRAD splits, which each stay under the cap for every UCF subject
-    # we've observed (EEL, PHY, OCE). Only fall back once -- if the split
-    # also overflows (never seen), the caller just gets an empty result.
-    if hit_overflow and careers == [""] and not all_courses:
-        logger.info(
-            "  [%s] Falling back to UGRD+GRAD split after blank-career overflow",
-            code,
+        status = _scrape_career(
+            driver, code, career, debug, term_code, all_courses,
+            allow_catalog_split=(careers != CAREER_LEVELS),
         )
-        return scrape_subject_with_retry(
-            driver, code, debug=debug, careers=["UGRD", "GRAD"],
-            term_code=term_code,
-        )
+        if status == "ok":
+            any_success = True
+        elif status == "overflow":
+            overflowed = True
 
-    if not any_results_or_no_results and not hit_overflow:
-        return []  # Total failure - nothing succeeded
+    if overflowed and careers == CAREER_LEVELS:
+        logger.info("  [%s] Falling back to per-career split", code)
+        for career in SPLIT_CAREERS:
+            if _scrape_career(
+                driver, code, career, debug, term_code, all_courses,
+            ) == "ok":
+                any_success = True
+
+    if not any_success:
+        # None, not [], so the caller records a failure instead of "no
+        # classes". An empty list here silently dropped 20 subjects -- ART
+        # among them -- while the run reported zero failures.
+        return None
     return list(all_courses.values())
 
 

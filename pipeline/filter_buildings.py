@@ -33,6 +33,10 @@ class BuildingDataFilter:
             "CON",
             "OTC5",
             "WDPC",
+            # Main campus, but absent from ucf_buildings.geojson, so the load
+            # would reject it for missing coordinates. Remove this entry once
+            # TH has a geojson feature.
+            "TH",
         }
         # Minimum number of rooms (inclusive)
         self.min_rooms = 4

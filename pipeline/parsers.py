@@ -127,6 +127,25 @@ def parse_dates(date_str: str) -> tuple:
     return ('', '')
 
 
+# PeopleSoft states its own result size on every results page, e.g.
+# "43 class section(s) found". Comparing that against the rendered section
+# rows catches a page that came back partial -- a search can otherwise
+# report success while silently returning a fraction of its sections.
+_REPORTED_COUNT_RE = re.compile(r"(\d+)\s+class section\(s\) found")
+_SECTION_ROW_ID_RE = re.compile(r"trSSR_CLSRCH_MTG1\$\d+_row\d+")
+
+
+def count_reported_sections(html_content: str) -> Optional[int]:
+    """Return the section count PeopleSoft claims, or None if absent."""
+    match = _REPORTED_COUNT_RE.search(html_content)
+    return int(match.group(1)) if match else None
+
+
+def count_rendered_sections(html_content: str) -> int:
+    """Return how many distinct section rows the page actually rendered."""
+    return len(set(_SECTION_ROW_ID_RE.findall(html_content)))
+
+
 def scrape_search_results(html_content: str) -> List[Course]:
     """Parse the UCF PeopleSoft search results HTML into Course objects."""
     soup = BeautifulSoup(html_content, 'html.parser')

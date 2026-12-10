@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { RoomScheduleBlock } from "@/types";
-import HourlyTimeBlocks from "./HourlyTimeBlocks";
+import StatusBarTimeline from "./StatusBarTimeline";
 import { useDateTimeContext } from "@/lib/DateTimeContext";
 
 interface RoomScheduleLoaderProps {
@@ -53,12 +53,9 @@ export default function RoomScheduleLoader({
   if (isLoading) {
     return (
       <div className="w-full">
-        <div className="flex gap-0.5 animate-pulse">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-8 sm:h-10 flex-1 min-w-0 bg-surface-hover rounded-sm"
-            />
+        <div className="flex h-8 gap-0.5 motion-safe:animate-pulse">
+          {Array.from({ length: 48 }).map((_, i) => (
+            <div key={i} className="flex-1 min-w-0 bg-surface-hover rounded-[2px]" />
           ))}
         </div>
       </div>
@@ -73,5 +70,5 @@ export default function RoomScheduleLoader({
     );
   }
 
-  return <HourlyTimeBlocks schedule={data} buildingHours={buildingHours} />;
+  return <StatusBarTimeline schedule={data} buildingHours={buildingHours} now={formattedTime} />;
 }

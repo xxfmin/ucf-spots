@@ -667,10 +667,17 @@ export default function Sidebar({
                                   facility.roomCounts.total,
                                   facility.isOpen,
                                 )}
+                                className="min-w-[3.75rem] justify-center tabular-nums"
                               >
-                                {facility.isOpen
-                                  ? `${facility.roomCounts.available}/${facility.roomCounts.total}`
-                                  : "Closed"}
+                                {facility.isOpen ? (
+                                  <>
+                                    {facility.roomCounts.available}
+                                    <span className="mx-[0.125em]">/</span>
+                                    {facility.roomCounts.total}
+                                  </>
+                                ) : (
+                                  "Closed"
+                                )}
                               </Badge>
                             </div>
                           </AccordionTrigger>

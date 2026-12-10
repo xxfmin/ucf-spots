@@ -81,7 +81,7 @@ export default function HomeClient({
   if (error) {
     return (
       <div className="h-screen flex items-center justify-center">
-        <div className="text-red-500 text-lg">Error: {error.message}</div>
+        <div className="text-destructive text-lg">Error: {error.message}</div>
       </div>
     );
   }

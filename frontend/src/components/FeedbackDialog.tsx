@@ -101,7 +101,7 @@ export default function FeedbackDialog({
         </DialogHeader>
         {submitSuccess ? (
           <div className="py-8 text-center">
-            <p className="text-green-400 font-medium">
+            <p className="text-success font-medium">
               Thank you for your feedback!
             </p>
           </div>
@@ -131,7 +131,7 @@ export default function FeedbackDialog({
                   variant="outline"
                   onClick={() => onOpenChange(false)}
                   disabled={isSubmitting}
-                  className="bg-surface-raised border-border-muted text-zinc-300 hover:bg-surface-hover hover:text-zinc-300"
+                  className="bg-surface-raised border-border-muted text-fg-body hover:bg-surface-hover hover:text-fg-body"
                 >
                   Cancel
                 </Button>

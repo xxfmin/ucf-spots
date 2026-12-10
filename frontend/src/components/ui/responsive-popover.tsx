@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 
 const MOBILE_DIALOG_CLASS =
-  "bg-surface-raised border-border-muted text-zinc-200 [&>button]:top-3 [&>button]:right-3 !duration-200 data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-left-0 data-[state=closed]:!slide-out-to-left-0 data-[state=open]:!zoom-in-100 data-[state=closed]:!zoom-out-100";
+  "bg-surface-raised border-border-muted text-fg-strong [&>button]:top-3 [&>button]:right-3 !duration-200 data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-left-0 data-[state=closed]:!slide-out-to-left-0 data-[state=open]:!zoom-in-100 data-[state=closed]:!zoom-out-100";
 
 const DESKTOP_MQ = "(min-width: 768px)";
 

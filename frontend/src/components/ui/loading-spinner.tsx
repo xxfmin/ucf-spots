@@ -18,13 +18,13 @@ export function LoadingSpinner({
     <div role="status" className="flex flex-col items-center gap-3">
       <div className={`relative ${box}`}>
         <div
-          className={`absolute inset-0 ${ring} border-zinc-800 rounded-full`}
+          className={`absolute inset-0 ${ring} border-border-muted rounded-full`}
         ></div>
         <div
-          className={`absolute inset-0 ${ring} border-yellow-400 border-t-transparent rounded-full animate-spin`}
+          className={`absolute inset-0 ${ring} border-brand border-t-transparent rounded-full animate-spin`}
         ></div>
       </div>
-      <p className="text-sm text-zinc-400">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
     </div>
   );
 }

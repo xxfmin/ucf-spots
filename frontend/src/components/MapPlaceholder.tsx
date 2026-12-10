@@ -9,7 +9,7 @@ export function MapPlaceholder({ hidden = false }: { hidden?: boolean }) {
   return (
     <div
       aria-hidden={hidden}
-      className={`absolute inset-0 z-10 flex items-center justify-center bg-neutral-800 transition-[opacity,visibility] duration-200 ease-out motion-reduce:transition-none ${
+      className={`absolute inset-0 z-10 flex items-center justify-center bg-surface-raised transition-[opacity,visibility] duration-200 ease-out motion-reduce:transition-none ${
         hidden ? "invisible opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >

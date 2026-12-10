@@ -6,19 +6,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -33,9 +20,18 @@
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-gold: #ffc904;
+  --color-fg-strong: var(--fg-strong);
+  --color-fg-body: var(--fg-body);
+  --color-fg-faint: var(--fg-faint);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-status-available: var(--status-available);
+  --color-status-limited: var(--status-limited);
+  --color-status-occupied: var(--status-occupied);
+  --color-status-closed: var(--status-closed);
+  --color-success: var(--success);
+  --color-scrim: var(--scrim);
   --color-surface: var(--surface);
   --color-surface-input: var(--surface-input);
   --color-surface-raised: var(--surface-raised);
@@ -74,45 +70,75 @@
 
 :root {
   --radius: 0.625rem;
-  --background: #171717;
-  --foreground: #fafafa;
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: #242424;
-  --popover-foreground: #fafafa;
-  --primary: #c2c0b6;
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: #898989;
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.552 0.016 285.938);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.552 0.016 285.938);
-  --surface: #1f1f1f;
-  --surface-input: #1d1d1d;
-  --surface-raised: #242424;
-  --surface-hover: #2e2e2e;
-  --surface-row-hover: #242322;
-  --border-subtle: #2e2e2e;
-  --border-muted: #333333;
-  --border-strong: #454545;
+
+  /* Primitives: one warm neutral ramp (OKLCH hue 90, chroma 0.004) and one
+     gold ramp. Never reference these from components; use the roles below. */
+  --neutral-950: #181715; /* L 0.205 */
+  --neutral-925: #1d1c1a; /* L 0.228 */
+  --neutral-900: #201f1d; /* L 0.239 */
+  --neutral-875: #242321; /* L 0.257 */
+  --neutral-850: #252422; /* L 0.262 */
+  --neutral-800: #2b2a28; /* L 0.285 */
+  --neutral-775: #302f2d; /* L 0.305 */
+  --neutral-700: #42413f; /* L 0.375 */
+  --neutral-600: #595855; /* L 0.46 */
+  --neutral-500: #73726f; /* L 0.552 */
+  --neutral-450: #8d8c89; /* L 0.64 */
+  --neutral-400: #a2a19f; /* L 0.71 */
+  --neutral-300: #c4c1b8; /* L 0.81, chroma 0.012 */
+  --neutral-250: #d5d4d1; /* L 0.87 */
+  --neutral-200: #e5e4e2; /* L 0.92 */
+  --neutral-50: #fafaf9; /* L 0.985 */
+  --gold-400: #ffc904; /* L 0.859, UCF gold */
+  --gold-500: #e7b631; /* L 0.80, same hue, in sRGB gamut */
+  --gold-950: #1e1a10; /* L 0.22 */
+
+  /* Status hues share chroma (~0.14-0.15); lightness 0.69-0.88.
+     "limited" is a cool lemon yellow at hue 105, 16 degrees from the warm gold accent. */
+  --green-status: #5ac576; /* oklch(0.74 0.15 150) */
+  --yellow-status: #e5dc66; /* oklch(0.88 0.14 105) */
+  --red-status: #ea716d; /* oklch(0.69 0.15 24) */
+
+  /* Roles */
+  --background: var(--neutral-950);
+  --foreground: var(--neutral-50);
+  --fg-strong: var(--neutral-200);
+  --fg-body: var(--neutral-250);
+  --primary: var(--neutral-300);
+  --primary-foreground: var(--neutral-950);
+  --muted-foreground: var(--neutral-400);
+  --secondary: var(--neutral-450);
+  --secondary-foreground: var(--neutral-50);
+  --fg-faint: var(--neutral-600);
+  --popover: var(--neutral-875);
+  --popover-foreground: var(--neutral-50);
+  --muted: var(--neutral-800);
+  --accent: var(--neutral-800);
+  --accent-foreground: var(--neutral-50);
+  --ring: var(--neutral-500);
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 15%);
+  --scrim: rgb(0 0 0 / 80%);
+
+  --surface: var(--neutral-900);
+  --surface-input: var(--neutral-925);
+  --surface-raised: var(--neutral-875);
+  --surface-hover: var(--neutral-800);
+  --surface-row-hover: var(--neutral-850);
+  --border-subtle: var(--neutral-800);
+  --border-muted: var(--neutral-775);
+  --border-strong: var(--neutral-700);
+
+  --brand: var(--gold-400);
+  --brand-hover: var(--gold-500);
+  --brand-foreground: var(--gold-950);
+
+  --status-available: var(--green-status);
+  --status-limited: var(--yellow-status);
+  --status-occupied: var(--red-status);
+  --status-closed: var(--neutral-500);
+  --success: var(--green-status);
+  --destructive: var(--red-status);
 }
 
 @layer base {
@@ -130,44 +156,44 @@
 
 /* Mapbox popup styles */
 .mapboxgl-popup-content {
-  background: #18181b !important;
-  color: #f4f4f5 !important;
+  background: var(--surface) !important;
+  color: var(--foreground) !important;
   border-radius: 10px;
   padding: 0 !important;
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.6),
     0 0 0 1px rgba(255, 255, 255, 0.05);
-  border: 1px solid #27272a;
+  border: 1px solid var(--border-muted);
 }
 
 .mapboxgl-popup-tip {
-  border-top-color: #18181b !important;
+  border-top-color: var(--surface) !important;
 }
 
 .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip {
-  border-top-color: #18181b !important;
+  border-top-color: var(--surface) !important;
 }
 
 .mapboxgl-popup-anchor-top .mapboxgl-popup-tip {
-  border-bottom-color: #18181b !important;
+  border-bottom-color: var(--surface) !important;
 }
 
 .mapboxgl-popup-anchor-left .mapboxgl-popup-tip {
-  border-right-color: #18181b !important;
+  border-right-color: var(--surface) !important;
 }
 
 .mapboxgl-popup-anchor-right .mapboxgl-popup-tip {
-  border-left-color: #18181b !important;
+  border-left-color: var(--surface) !important;
 }
 
 /* Custom popup class for UCF spots */
 .ucf-popup .mapboxgl-popup-content {
-  background: #18181b !important;
+  background: var(--surface) !important;
 }
 
 /* Map controls styling */
 .mapboxgl-ctrl-group {
-  background: #1f2937 !important;
+  background: var(--surface-raised) !important;
   border-radius: 8px !important;
 }
 
@@ -176,7 +202,7 @@
 }
 
 .mapboxgl-ctrl-group button:hover {
-  background-color: #374151 !important;
+  background-color: var(--surface-hover) !important;
 }
 
 .mapboxgl-ctrl-icon {

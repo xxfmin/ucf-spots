@@ -92,7 +92,7 @@ function TooltipContent({ block }: { block: HourlyScheduleBlock }) {
 
   return (
     <div className="text-xs">
-      <p className="font-medium text-zinc-200">
+      <p className="font-medium text-fg-strong">
         {startTime} - {endTime}
       </p>
       {block.sections.length === 1 ? (
@@ -100,12 +100,12 @@ function TooltipContent({ block }: { block: HourlyScheduleBlock }) {
       ) : (
         <div className="mt-1 space-y-0.5">
           {block.sections.map((s, idx) => (
-            <p key={idx} className="text-zinc-400">
+            <p key={idx} className="text-muted-foreground">
               {formatTime(s.start)}-{formatTime(s.end)}:{" "}
               {s.status === "available" ? (
-                <span className="text-green-400">Available</span>
+                <span className="text-status-available">Available</span>
               ) : (
-                <span className="text-red-400">
+                <span className="text-status-occupied">
                   {s.details?.course || s.details?.identifier || "Occupied"}
                 </span>
               )}
@@ -119,16 +119,16 @@ function TooltipContent({ block }: { block: HourlyScheduleBlock }) {
 
 function SingleSectionTooltip({ section }: { section: BlockSection }) {
   if (section.status === "available") {
-    return <p className="text-green-400 mt-0.5">Available</p>;
+    return <p className="text-status-available mt-0.5">Available</p>;
   }
 
   return (
     <div className="mt-0.5">
-      <p className="text-red-400">
+      <p className="text-status-occupied">
         {section.details?.type === "class" ? "Class" : "Event"}
       </p>
       {section.details && (
-        <p className="text-zinc-400">
+        <p className="text-muted-foreground">
           {section.details.course || section.details.identifier}
           {section.details.title ? `: ${section.details.title}` : ""}
         </p>
@@ -178,7 +178,7 @@ function PortalTooltip({
   return createPortal(
     <div
       ref={tooltipRef}
-      className="fixed px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-9999 pointer-events-none"
+      className="fixed px-3 py-2 bg-surface border border-border-strong rounded-lg shadow-xl z-9999 pointer-events-none"
       style={{
         top: position.top,
         left: position.left,
@@ -239,11 +239,11 @@ function HourBlock({
           className={`h-full transition-colors ${
             section.status === "available"
               ? isHovered
-                ? "bg-green-500/50"
-                : "bg-green-500/30"
+                ? "bg-status-available/50"
+                : "bg-status-available/30"
               : isHovered
-              ? "bg-red-400/60"
-              : "bg-red-400/40"
+              ? "bg-status-occupied/60"
+              : "bg-status-occupied/40"
           }`}
           style={{ width: `${Math.max(widthPercent, 2)}%` }}
         />
@@ -254,7 +254,7 @@ function HourBlock({
   return (
     <div
       ref={blockRef}
-      className="flex-1 min-w-0 h-8 sm:h-10 flex border border-zinc-700/50 hover:border-zinc-600 rounded-sm overflow-hidden cursor-pointer transition-all"
+      className="flex-1 min-w-0 h-8 sm:h-10 flex border border-border-muted hover:border-border-strong rounded-sm overflow-hidden cursor-pointer transition-all"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
@@ -268,13 +268,13 @@ function HourBlock({
  */
 function Legend() {
   return (
-    <div className="flex items-center gap-4 mt-2 text-[10px] text-zinc-500">
+    <div className="flex items-center gap-4 mt-2 text-[10px] text-secondary">
       <div className="flex items-center gap-1.5">
-        <div className="w-3 h-3 bg-green-500/30 border border-zinc-700/50 rounded-sm" />
+        <div className="w-3 h-3 bg-status-available/30 border border-border-muted rounded-sm" />
         <span>Available</span>
       </div>
       <div className="flex items-center gap-1.5">
-        <div className="w-3 h-3 bg-red-400/40 border border-zinc-700/50 rounded-sm" />
+        <div className="w-3 h-3 bg-status-occupied/40 border border-border-muted rounded-sm" />
         <span>Unavailable</span>
       </div>
     </div>
@@ -303,7 +303,7 @@ export default function HourlyTimeBlocks({
 
   if (hourlyBlocks.length === 0) {
     return (
-      <p className="text-xs text-zinc-500 italic">No schedule data available</p>
+      <p className="text-xs text-secondary italic">No schedule data available</p>
     );
   }
 

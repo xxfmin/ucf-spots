@@ -15,9 +15,9 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         outline: "text-foreground",
-        success: "border-green-500/30 bg-green-500/10 text-green-500",
-        warning: "border-yellow-400/30 bg-yellow-400/10 text-yellow-400",
-        error: "border-red-500/30 bg-red-500/10 text-red-500",
+        success: "border-status-available/30 bg-status-available/10 text-status-available",
+        warning: "border-status-limited/30 bg-status-limited/10 text-status-limited",
+        error: "border-status-occupied/30 bg-status-occupied/10 text-status-occupied",
       },
     },
     defaultVariants: {

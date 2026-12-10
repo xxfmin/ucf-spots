@@ -57,7 +57,7 @@ export default function RoomScheduleLoader({
           {Array.from({ length: 12 }).map((_, i) => (
             <div
               key={i}
-              className="h-8 sm:h-10 flex-1 min-w-0 bg-zinc-800 rounded-sm"
+              className="h-8 sm:h-10 flex-1 min-w-0 bg-surface-hover rounded-sm"
             />
           ))}
         </div>
@@ -67,7 +67,7 @@ export default function RoomScheduleLoader({
 
   if (error || !data) {
     return (
-      <p className="text-xs text-zinc-500 italic">
+      <p className="text-xs text-secondary italic">
         Unable to load schedule
       </p>
     );

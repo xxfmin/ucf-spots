@@ -17,7 +17,7 @@ const Label = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <LabelPrimitive.Root
     ref={ref}
-    className={cn(labelVariants(), "text-zinc-200", className)}
+    className={cn(labelVariants(), "text-fg-strong", className)}
     {...props}
   />
 ));

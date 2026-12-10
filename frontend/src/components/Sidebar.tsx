@@ -86,10 +86,10 @@ const StatusDot = ({
 
   if (status === "available") {
     colorClass = isEndingSoon
-      ? "bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.6)]"
-      : "bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.6)]";
+      ? "bg-status-limited"
+      : "bg-status-available";
   } else {
-    colorClass = "bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.6)]";
+    colorClass = "bg-status-occupied";
   }
 
   return <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${colorClass}`} />;
@@ -147,21 +147,21 @@ const RoomAccordionItem = ({
       <AccordionContent className="px-3 pb-3">
         <div className="pl-5 space-y-2">
           {/* Room details */}
-          <div className="space-y-1 text-xs text-zinc-400">
+          <div className="space-y-1 text-xs text-muted-foreground">
             {isAvailable ? (
               <>
                 {room.availableFor && (
                   <p>
-                    <span className="text-zinc-500">Available for:</span>{" "}
-                    <span className="text-zinc-300">
+                    <span className="text-secondary">Available for:</span>{" "}
+                    <span className="text-fg-body">
                       {formatDuration(room.availableFor)}
                     </span>
                   </p>
                 )}
                 {room.nextClass && (
                   <p>
-                    <span className="text-zinc-500">Next:</span>{" "}
-                    <span className="text-zinc-300">
+                    <span className="text-secondary">Next:</span>{" "}
+                    <span className="text-fg-body">
                       {room.nextClass.course} - {room.nextClass.title}
                     </span>
                   </p>
@@ -171,23 +171,23 @@ const RoomAccordionItem = ({
               <>
                 {room.currentClass && (
                   <p>
-                    <span className="text-zinc-500">Current:</span>{" "}
-                    <span className="text-zinc-300">
+                    <span className="text-secondary">Current:</span>{" "}
+                    <span className="text-fg-body">
                       {room.currentClass.course} - {room.currentClass.title}
                     </span>
                   </p>
                 )}
                 {room.availableAt && (
                   <p>
-                    <span className="text-zinc-500">Available at:</span>{" "}
-                    <span className="text-zinc-300">
+                    <span className="text-secondary">Available at:</span>{" "}
+                    <span className="text-fg-body">
                       {formatTime(room.availableAt)}
                     </span>
                     {room.availableFor && (
                       <>
                         {" "}
-                        <span className="text-zinc-500">for</span>{" "}
-                        <span className="text-zinc-300">
+                        <span className="text-secondary">for</span>{" "}
+                        <span className="text-fg-body">
                           {formatDuration(room.availableFor)}
                         </span>
                       </>
@@ -343,12 +343,12 @@ export default function Sidebar({
       <div className="flex items-center justify-between mb-6">
         {/* ml-0.5 nudges the "u" to optically align with elements below */}
         <h1 className="text-2xl font-bold ml-0.5">
-          <span className="text-gold">ucf</span>Spots
+          <span className="text-brand">ucf</span>Spots
         </h1>
         <ResponsivePopover
           title="Important Notes"
           desktopContentClassName="w-80 p-4 sm:p-3 rounded-lg bg-surface-raised border"
-          mobileContentClassName="w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] p-4 sm:p-3 rounded-lg bg-surface-raised border-border-muted text-zinc-200 [&>button]:top-3 [&>button]:right-3 !duration-200 data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-left-0 data-[state=closed]:!slide-out-to-left-0 data-[state=open]:!zoom-in-100 data-[state=closed]:!zoom-out-100"
+          mobileContentClassName="w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] p-4 sm:p-3 rounded-lg bg-surface-raised border-border-muted text-fg-strong [&>button]:top-3 [&>button]:right-3 !duration-200 data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-left-0 data-[state=closed]:!slide-out-to-left-0 data-[state=open]:!zoom-in-100 data-[state=closed]:!zoom-out-100"
           trigger={
             <button
               className="group cursor-pointer"
@@ -394,7 +394,7 @@ export default function Sidebar({
       {/* Search Bar, Date/Time Picker, and Filter */}
       <div className="flex gap-2 mb-4">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
             placeholder="Search..."
@@ -402,7 +402,7 @@ export default function Sidebar({
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
               setSearchQuery(e.target.value)
             }
-            className="pl-9 bg-surface-input border-border-subtle text-primary hover:border-border-strong placeholder:text-zinc-500 focus-visible:ring-zinc-700 transition-colors duration-300"
+            className="pl-9 bg-surface-input border-border-subtle text-primary hover:border-border-strong placeholder:text-secondary focus-visible:ring-ring transition-colors duration-300"
           />
         </div>
 
@@ -420,13 +420,13 @@ export default function Sidebar({
             <button
               className={`px-3 py-2 rounded-md border transition-colors duration-300 flex items-center gap-2 cursor-pointer ${
                 isCustomDateTime
-                  ? "border-yellow-500/40 bg-yellow-500/5 text-yellow-400 hover:bg-yellow-500/10"
+                  ? "border-brand/40 bg-brand/5 text-brand hover:bg-brand/10"
                   : "border-border-subtle bg-surface-input text-primary hover:border-border-strong"
               }`}
               aria-label="Select date and time"
             >
               <CalendarClock
-                className={`h-4 w-4 ${isCustomDateTime ? "text-yellow-400" : "text-secondary"}`}
+                className={`h-4 w-4 ${isCustomDateTime ? "text-brand" : "text-secondary"}`}
               />
               <span className="text-sm whitespace-nowrap">
                 {isCurrentDateTime
@@ -458,19 +458,19 @@ export default function Sidebar({
           desktopAlign="end"
           desktopSideOffset={8}
           desktopCollisionPadding={8}
-          desktopContentClassName="w-[min(20rem,calc(100vw-1rem))] max-h-[calc(100svh-5rem)] overflow-y-auto p-4 sm:p-3 rounded-lg bg-surface-raised border-border-muted text-zinc-200"
-          mobileContentClassName="w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] p-4 sm:p-3 rounded-lg bg-surface-raised border-border-muted text-zinc-200 [&>button]:top-3 [&>button]:right-3 !duration-200 data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-left-0 data-[state=closed]:!slide-out-to-left-0 data-[state=open]:!zoom-in-100 data-[state=closed]:!zoom-out-100"
+          desktopContentClassName="w-[min(20rem,calc(100vw-1rem))] max-h-[calc(100svh-5rem)] overflow-y-auto p-4 sm:p-3 rounded-lg bg-surface-raised border-border-muted text-fg-strong"
+          mobileContentClassName="w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] p-4 sm:p-3 rounded-lg bg-surface-raised border-border-muted text-fg-strong [&>button]:top-3 [&>button]:right-3 !duration-200 data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-left-0 data-[state=closed]:!slide-out-to-left-0 data-[state=open]:!zoom-in-100 data-[state=closed]:!zoom-out-100"
           trigger={
             <button
               className={`px-3 py-2 rounded-md border transition-colors duration-300 flex items-center gap-2 cursor-pointer ${
                 hasActiveFilter
-                  ? "border-yellow-500/40 bg-yellow-500/5 text-yellow-400 hover:bg-yellow-500/10"
+                  ? "border-brand/40 bg-brand/5 text-brand hover:bg-brand/10"
                   : "border-border-subtle bg-surface-input text-primary hover:border-border-strong"
               }`}
               aria-label="Filter options"
             >
               <ListFilter
-                className={`h-4 w-4 ${hasActiveFilter ? "text-yellow-400" : "text-secondary"}`}
+                className={`h-4 w-4 ${hasActiveFilter ? "text-brand" : "text-secondary"}`}
               />
               <span className="text-sm">Filter</span>
             </button>
@@ -492,13 +492,13 @@ export default function Sidebar({
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     setStartTime(e.target.value)
                   }
-                  className={`bg-surface-raised border-border-muted text-zinc-200 focus-visible:ring-zinc-600 pl-9 text-base sm:text-sm text-right cursor-pointer ${HIDE_TIME_PICKER_INDICATOR}`}
+                  className={`bg-surface-raised border-border-muted text-fg-strong focus-visible:ring-ring pl-9 text-base sm:text-sm text-right cursor-pointer ${HIDE_TIME_PICKER_INDICATOR}`}
                 />
               </div>
               {startTime && (
                 <button
                   onClick={() => setStartTime("")}
-                  className="text-xs text-zinc-400 hover:text-zinc-300 underline cursor-pointer"
+                  className="text-xs text-muted-foreground hover:text-fg-body underline cursor-pointer"
                 >
                   Clear
                 </button>
@@ -518,13 +518,13 @@ export default function Sidebar({
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     setFreeUntil(e.target.value)
                   }
-                  className={`bg-surface-raised border-border-muted text-zinc-200 focus-visible:ring-zinc-600 pl-9 text-base sm:text-sm text-right cursor-pointer ${HIDE_TIME_PICKER_INDICATOR}`}
+                  className={`bg-surface-raised border-border-muted text-fg-strong focus-visible:ring-ring pl-9 text-base sm:text-sm text-right cursor-pointer ${HIDE_TIME_PICKER_INDICATOR}`}
                 />
               </div>
               {freeUntil && (
                 <button
                   onClick={() => setFreeUntil("")}
-                  className="text-xs text-zinc-400 hover:text-zinc-300 underline cursor-pointer"
+                  className="text-xs text-muted-foreground hover:text-fg-body underline cursor-pointer"
                 >
                   Clear
                 </button>
@@ -550,8 +550,8 @@ export default function Sidebar({
                     }
                     className={`flex-1 px-3 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer ${
                       minDuration === value
-                        ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/40"
-                        : "bg-surface-raised border border-border-muted text-zinc-300 hover:bg-surface-hover"
+                        ? "bg-brand/20 text-brand border border-brand/40"
+                        : "bg-surface-raised border border-border-muted text-fg-body hover:bg-surface-hover"
                     }`}
                   >
                     {label}
@@ -568,7 +568,7 @@ export default function Sidebar({
                   setFreeUntil("");
                   setMinDuration("");
                 }}
-                className="w-full mt-4 px-3 py-2 text-sm rounded-md border border-border-muted bg-surface-raised text-zinc-300 hover:bg-surface-hover transition-colors cursor-pointer"
+                className="w-full mt-4 px-3 py-2 text-sm rounded-md border border-border-muted bg-surface-raised text-fg-body hover:bg-surface-hover transition-colors cursor-pointer"
               >
                 Clear All Filters
               </button>
@@ -589,7 +589,7 @@ export default function Sidebar({
           <>
             {Object.keys(filteredFacilities).length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-zinc-500 text-sm">
+                <p className="text-secondary text-sm">
                   {searchQuery.trim()
                     ? "No buildings found matching your search."
                     : "No buildings available."}
@@ -708,7 +708,7 @@ export default function Sidebar({
                                       ))}
                                   </Accordion>
                                 ) : (
-                                  <p className="text-xs text-zinc-500 italic px-3">
+                                  <p className="text-xs text-secondary italic px-3">
                                     No available rooms.
                                   </p>
                                 )}
@@ -746,7 +746,7 @@ export default function Sidebar({
                                       ))}
                                   </Accordion>
                                 ) : (
-                                  <p className="text-xs text-zinc-500 italic px-3">
+                                  <p className="text-xs text-secondary italic px-3">
                                     No occupied rooms.
                                   </p>
                                 )}

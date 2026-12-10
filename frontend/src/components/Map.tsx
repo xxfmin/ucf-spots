@@ -48,6 +48,10 @@ const getDefaultZoom = (): number => {
   return 16.0;
 };
 
+
+const readThemeColor = (token: string): string =>
+  getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+
 export default function Map({
   facilityData,
   onMarkerClick,
@@ -137,16 +141,16 @@ export default function Map({
 
       if (!data.isOpen) {
         // Closed building - gray
-        el.className += ` ${baseClasses} bg-zinc-500 shadow-[0_0_8px_rgba(113,113,122,0.6)]`;
+        el.className += ` ${baseClasses} bg-status-closed ring-2 ring-background/60`;
       } else if (data.available === 0) {
         // No rooms available - red
-        el.className += ` ${baseClasses} bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]`;
+        el.className += ` ${baseClasses} bg-status-occupied ring-2 ring-background/60`;
       } else if (data.available < data.total / 2) {
-        // Less than half available - yellow
-        el.className += ` ${baseClasses} bg-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.6)]`;
+        // Less than half available - limited
+        el.className += ` ${baseClasses} bg-status-limited ring-2 ring-background/60`;
       } else {
         // Many rooms available - green
-        el.className += ` ${baseClasses} bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]`;
+        el.className += ` ${baseClasses} bg-status-available ring-2 ring-background/60`;
       }
 
       container.appendChild(el);
@@ -157,10 +161,10 @@ export default function Map({
      * Gets the status dot color class based on availability
      */
     const getStatusDotColor = (data: MarkerData): string => {
-      if (!data.isOpen) return "bg-zinc-500";
-      if (data.available === 0) return "bg-red-500";
-      if (data.available < data.total / 2) return "bg-yellow-400";
-      return "bg-green-500";
+      if (!data.isOpen) return "bg-status-closed";
+      if (data.available === 0) return "bg-status-occupied";
+      if (data.available < data.total / 2) return "bg-status-limited";
+      return "bg-status-available";
     };
 
     /**
@@ -172,16 +176,16 @@ export default function Map({
 
       if (!data.isOpen) {
         return `
-          <div class="p-3 min-w-45 bg-zinc-900 rounded-lg">
+          <div class="p-3 min-w-45 bg-surface rounded-lg">
             <div class="flex items-center gap-2 mb-2">
-              <div class="w-2.5 h-2.5 rounded-full ${dotColor} shrink-0 shadow-[0_0_4px_rgba(0,0,0,0.3)]"></div>
+              <div class="w-2.5 h-2.5 rounded-full ${dotColor} shrink-0"></div>
               <div class="font-semibold text-sm text-foreground">${buildingName}</div>
             </div>
-            <div class="text-xs text-zinc-500">
-              <span class="text-zinc-400">Closed</span>
+            <div class="text-xs text-secondary">
+              <span class="text-muted-foreground">Closed</span>
               ${
                 data.hours.open
-                  ? `<span class="mx-1 text-zinc-600">·</span><span class="text-zinc-500">Opens ${formatTime(
+                  ? `<span class="mx-1 text-fg-faint">·</span><span class="text-secondary">Opens ${formatTime(
                       data.hours.open,
                     )}</span>`
                   : ""
@@ -192,18 +196,18 @@ export default function Map({
       }
 
       return `
-        <div class="p-3 min-w-45 bg-zinc-900 rounded-lg">
+        <div class="p-3 min-w-45 bg-surface rounded-lg">
           <div class="flex items-center gap-2 mb-3">
-            <div class="w-2.5 h-2.5 rounded-full ${dotColor} shrink-0 shadow-[0_0_4px_rgba(0,0,0,0.3)]"></div>
+            <div class="w-2.5 h-2.5 rounded-full ${dotColor} shrink-0"></div>
             <div class="font-semibold text-sm text-foreground">${buildingName}</div>
           </div>
           <div class="flex items-center justify-between text-xs mb-2">
-            <span class="text-zinc-500">Rooms available</span>
-            <span class="font-semibold text-white bg-zinc-800/50 px-2 py-0.5 rounded-lg">${
+            <span class="text-secondary">Rooms available</span>
+            <span class="font-semibold text-foreground bg-surface-hover/50 px-2 py-0.5 rounded-lg">${
               data.available
             }/${data.total}</span>
           </div>
-          <div class="h-1.5 bg-zinc-800 rounded-full overflow-hidden border border-zinc-700">
+          <div class="h-1.5 bg-surface-hover rounded-full overflow-hidden border border-border-strong">
             <div class="h-full ${dotColor} rounded-full transition-all shadow-sm" style="width: ${
               (data.available / data.total) * 100
             }%"></div>
@@ -399,8 +403,9 @@ export default function Map({
             "text-max-width": 8,
           },
           paint: {
-            "text-color": "#ffffff",
-            "text-halo-color": "#000000",
+            // Mapbox paint can't read CSS vars, so resolve the theme tokens here.
+            "text-color": readThemeColor("--foreground"),
+            "text-halo-color": readThemeColor("--background"),
             "text-halo-width": 1.5,
             "text-halo-blur": 0.5,
             "text-opacity": 1, // Always visible regardless of zoom level

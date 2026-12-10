@@ -159,10 +159,10 @@ export function DateTimePicker({
           <button
             onClick={previousMonth}
             disabled={!canGoPrevious()}
-            className="p-1 hover:bg-zinc-800 rounded transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1 hover:bg-surface-hover rounded transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             aria-label="Previous month"
           >
-            <ChevronLeft className="h-4 w-4 text-zinc-300" />
+            <ChevronLeft className="h-4 w-4 text-fg-body" />
           </button>
           <h3 className="text-sm font-medium text-foreground">
             {currentMonth.format("MMMM YYYY")}
@@ -170,10 +170,10 @@ export function DateTimePicker({
           <button
             onClick={nextMonth}
             disabled={!canGoNext()}
-            className="p-1 hover:bg-zinc-800 rounded transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1 hover:bg-surface-hover rounded transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             aria-label="Next month"
           >
-            <ChevronRight className="h-4 w-4 text-zinc-300" />
+            <ChevronRight className="h-4 w-4 text-fg-body" />
           </button>
         </div>
 
@@ -182,7 +182,7 @@ export function DateTimePicker({
           {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
             <div
               key={day}
-              className="text-xs font-medium text-zinc-400 text-center py-1"
+              className="text-xs font-medium text-muted-foreground text-center py-1"
             >
               {day}
             </div>
@@ -196,7 +196,7 @@ export function DateTimePicker({
               return (
                 <div
                   key={index}
-                  className="h-8 flex items-center justify-center text-zinc-600 text-sm"
+                  className="h-8 flex items-center justify-center text-fg-faint text-sm"
                 >
                   {day}
                 </div>
@@ -214,12 +214,12 @@ export function DateTimePicker({
                 disabled={dayIsDisabled}
                 className={`h-8 rounded-md text-sm transition-colors relative ${
                   dayIsDisabled
-                    ? "text-zinc-600 cursor-not-allowed opacity-50"
+                    ? "text-fg-faint cursor-not-allowed opacity-50"
                     : dayIsSelected
-                      ? "cursor-pointer bg-yellow-500/20 text-yellow-400 border border-yellow-500/40"
+                      ? "cursor-pointer bg-brand/20 text-brand border border-brand/40"
                       : dayIsToday
-                        ? "cursor-pointer bg-zinc-800 text-zinc-200"
-                        : "cursor-pointer text-zinc-300 hover:bg-zinc-800"
+                        ? "cursor-pointer bg-surface-hover text-fg-strong"
+                        : "cursor-pointer text-fg-body hover:bg-surface-hover"
                 }`}
               >
                 {day}
@@ -232,7 +232,7 @@ export function DateTimePicker({
       {/* Time Input Section */}
       <div className="border-t border-border-muted p-2 sm:p-3">
         <div className="flex items-center gap-3">
-          <label className="text-xs text-zinc-300 whitespace-nowrap">
+          <label className="text-xs text-fg-body whitespace-nowrap">
             Enter time
           </label>
           <div className="flex-1 relative">
@@ -241,7 +241,7 @@ export function DateTimePicker({
               type="time"
               value={timeValue}
               onChange={handleTimeChange}
-              className="bg-surface-raised border-border-muted text-zinc-200 focus-visible:ring-zinc-600 pl-9 text-base sm:text-sm text-right cursor-pointer [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+              className="bg-surface-raised border-border-muted text-fg-strong focus-visible:ring-ring pl-9 text-base sm:text-sm text-right cursor-pointer [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
             />
           </div>
         </div>
@@ -249,18 +249,18 @@ export function DateTimePicker({
 
       {/* Bottom Section */}
       <div className="border-t border-border-muted p-2 sm:p-3 flex items-center justify-between">
-        <p className="text-xs text-zinc-400">{previewText}</p>
+        <p className="text-xs text-muted-foreground">{previewText}</p>
         <div className="flex items-center gap-2">
           <button
             onClick={handleReset}
-            className="h-7 px-2 flex items-center gap-1 rounded-md bg-surface-raised border border-border-muted text-zinc-300 hover:bg-surface-hover text-xs font-medium transition-colors cursor-pointer"
+            className="h-7 px-2 flex items-center gap-1 rounded-md bg-surface-raised border border-border-muted text-fg-body hover:bg-surface-hover text-xs font-medium transition-colors cursor-pointer"
           >
             <RotateCcw className="h-3 w-3" />
             Now
           </button>
           <button
             onClick={handleConfirm}
-            className="h-7 px-3 rounded-md bg-surface-raised text-zinc-200 hover:bg-surface-hover border border-border-muted text-xs font-medium transition-colors cursor-pointer"
+            className="h-7 px-3 rounded-md bg-surface-raised text-fg-strong hover:bg-surface-hover border border-border-muted text-xs font-medium transition-colors cursor-pointer"
           >
             Confirm
           </button>

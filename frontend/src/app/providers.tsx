@@ -2,7 +2,6 @@
 
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { DateTimeProvider } from "@/lib/DateTimeContext";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = React.useState(
@@ -23,7 +22,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <DateTimeProvider>{children}</DateTimeProvider>
+      {children}
     </QueryClientProvider>
   );
 }

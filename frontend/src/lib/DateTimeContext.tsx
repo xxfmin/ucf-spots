@@ -19,10 +19,17 @@ const DateTimeContext = createContext<DateTimeContextType | undefined>(
   undefined
 );
 
-export function DateTimeProvider({ children }: { children: ReactNode }) {
-  const [selectedDateTime, setSelectedDateTime] = useState<Date>(() => {
-    return moment().tz(TIMEZONE).toDate();
-  });
+export function DateTimeProvider({
+  children,
+  initialDateTime,
+}: {
+  children: ReactNode;
+  // ISO string from the server, so server and client render the same time and query key
+  initialDateTime?: string;
+}) {
+  const [selectedDateTime, setSelectedDateTime] = useState<Date>(() =>
+    initialDateTime ? new Date(initialDateTime) : moment().tz(TIMEZONE).toDate(),
+  );
 
   // Format the date as YYYY-MM-DD for API calls (in UCF timezone)
   const formattedDate = moment(selectedDateTime)

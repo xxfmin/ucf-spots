@@ -33,8 +33,13 @@ import { useDateTimeContext } from "@/lib/DateTimeContext";
 import { FilterCriteria, filterFacilities } from "@/utils/filterUtils";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import RoomScheduleLoader from "./RoomScheduleLoader";
-import FeedbackDialog from "./FeedbackDialog";
 import moment from "moment-timezone";
+import dynamic from "next/dynamic";
+
+// Keeps zod/react-hook-form out of the first-load bundle
+const FeedbackDialog = dynamic(() => import("./FeedbackDialog"), {
+  ssr: false,
+});
 
 interface SidebarProps {
   facilityData: FacilityStatus | null;

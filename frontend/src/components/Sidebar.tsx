@@ -667,7 +667,7 @@ export default function Sidebar({
                                   facility.roomCounts.total,
                                   facility.isOpen,
                                 )}
-                                className="min-w-[3.75rem] justify-center tabular-nums"
+                                className="min-w-12 justify-center rounded-[5px] px-1.5 tabular-nums"
                               >
                                 {facility.isOpen ? (
                                   <>

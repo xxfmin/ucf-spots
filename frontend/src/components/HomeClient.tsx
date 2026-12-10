@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Sidebar from "@/components/Sidebar";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { MapPlaceholder } from "@/components/MapPlaceholder";
 import { FacilityStatus } from "@/types";
 import { useDateTimeContext } from "@/lib/DateTimeContext";
 import { getUpdatedAccordionItems } from "@/utils/accordion";
@@ -12,7 +12,11 @@ import { getUpdatedAccordionItems } from "@/utils/accordion";
 // Loaded in its own chunk so mapbox-gl doesn't block the sidebar from hydrating
 const Map = dynamic(() => import("@/components/Map"), {
   ssr: false,
-  loading: () => <div className="w-full h-full bg-gray-900" />,
+  loading: () => (
+    <div className="relative w-full h-full">
+      <MapPlaceholder />
+    </div>
+  ),
 });
 
 async function fetchFacilities(
@@ -51,6 +55,8 @@ export default function HomeClient({
       initialData?.timestamp === selectedDateTime.toISOString()
         ? initialData
         : undefined,
+    // Keep the previous list on screen (dimmed) while a new date/time loads
+    placeholderData: keepPreviousData,
   });
 
   const handleToggleBuilding = useCallback(
@@ -82,21 +88,7 @@ export default function HomeClient({
 
   return (
     <div className="relative h-dvh overflow-hidden">
-      {/* Loading overlay — fades out once data arrives */}
-      <div
-        className={`absolute inset-0 z-50 flex items-center justify-center bg-zinc-950 transition-opacity duration-200 ${
-          isLoading ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      >
-        <LoadingSpinner />
-      </div>
-
-      {/* Main content — fades in once data arrives */}
-      <main
-        className={`h-full overflow-hidden flex flex-col md:flex-row transition-opacity duration-200 ${
-          isLoading ? "opacity-0" : "opacity-100"
-        }`}
-      >
+      <main className="h-full overflow-hidden flex flex-col md:flex-row">
         {/* Map - Top on mobile, Right on desktop */}
         <div className="h-[40dvh] md:h-full w-full md:w-[63%] order-1 md:order-2 shrink-0">
           <Map

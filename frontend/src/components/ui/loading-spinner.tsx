@@ -1,12 +1,28 @@
+const SIZES = {
+  sm: { box: "w-6 h-6", ring: "border-2" },
+  md: { box: "w-12 h-12", ring: "border-4" },
+} as const;
+
 /**
- * Shared loading spinner used in page/sidebar loading states.
+ * Shared loading spinner used in page/sidebar/map loading states.
  */
-export function LoadingSpinner({ label = "Loading..." }: { label?: string }) {
+export function LoadingSpinner({
+  label = "Loading...",
+  size = "md",
+}: {
+  label?: string;
+  size?: keyof typeof SIZES;
+}) {
+  const { box, ring } = SIZES[size];
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="relative w-12 h-12">
-        <div className="absolute inset-0 border-4 border-zinc-800 rounded-full"></div>
-        <div className="absolute inset-0 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin"></div>
+    <div role="status" className="flex flex-col items-center gap-3">
+      <div className={`relative ${box}`}>
+        <div
+          className={`absolute inset-0 ${ring} border-zinc-800 rounded-full`}
+        ></div>
+        <div
+          className={`absolute inset-0 ${ring} border-yellow-400 border-t-transparent rounded-full animate-spin`}
+        ></div>
       </div>
       <p className="text-sm text-zinc-400">{label}</p>
     </div>

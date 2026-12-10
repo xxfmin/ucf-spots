@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { ResponsivePopover } from "@/components/ui/responsive-popover";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Input } from "@/components/ui/input";
 
 const HIDE_TIME_PICKER_INDICATOR =
@@ -33,6 +32,7 @@ import { useDateTimeContext } from "@/lib/DateTimeContext";
 import { FilterCriteria, filterFacilities } from "@/utils/filterUtils";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import RoomScheduleLoader from "./RoomScheduleLoader";
+import { BuildingListSkeleton } from "./BuildingListSkeleton";
 import moment from "moment-timezone";
 import dynamic from "next/dynamic";
 
@@ -580,13 +580,12 @@ export default function Sidebar({
       {/* Building Cards Area  */}
       <div
         ref={scrollContainerRef}
-        className={`flex-1 min-h-0 overflow-y-auto scrollbar-hide ${
-          isFetching ? "flex items-center justify-center" : ""
+        aria-busy={isFetching}
+        className={`flex-1 min-h-0 overflow-y-auto scrollbar-hide transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+          isFetching ? "opacity-60" : "opacity-100"
         }`}
       >
-        {isFetching ? (
-          <LoadingSpinner />
-        ) : facilityData ? (
+        {facilityData ? (
           <>
             {Object.keys(filteredFacilities).length === 0 ? (
               <div className="text-center py-8">
@@ -761,7 +760,9 @@ export default function Sidebar({
               </Accordion>
             )}
           </>
-        ) : null}
+        ) : (
+          <BuildingListSkeleton />
+        )}
       </div>
       <FeedbackDialog
         open={feedbackDialogOpen}

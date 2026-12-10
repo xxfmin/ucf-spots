@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useEffect, useState } from "react";
+import { MapPlaceholder } from "@/components/MapPlaceholder";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { MarkerData, MapProps } from "@/types";
@@ -447,12 +448,8 @@ export default function Map({
   }, [facilityData, onMarkerClick, isMapLoaded]);
 
   return (
-    <div ref={mapContainer} className="w-full h-full">
-      {!isMapLoaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-900">
-          <div className="text-gray-400">Loading map...</div>
-        </div>
-      )}
+    <div ref={mapContainer} className="relative w-full h-full">
+      <MapPlaceholder hidden={isMapLoaded} />
     </div>
   );
 }

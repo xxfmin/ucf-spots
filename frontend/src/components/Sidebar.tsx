@@ -339,7 +339,8 @@ export default function Sidebar({
   }, [facilityData, searchQuery, filterCriteria, hasActiveFilter]);
 
   return (
-    <div className="h-full flex flex-col p-4 sm:px-6 sm:py-4 overflow-hidden">
+    // @container: the toolbar and building names follow the sidebar's width, which is narrow again from md up
+    <div className="@container h-full flex flex-col p-4 sm:px-6 sm:py-4 overflow-hidden">
       <div className="flex items-center justify-between mb-6">
         {/* ml-0.5 nudges the "u" to optically align with elements below */}
         <h1 className="text-2xl font-bold ml-0.5">
@@ -392,8 +393,8 @@ export default function Sidebar({
       </div>
 
       {/* Search Bar, Date/Time Picker, and Filter */}
-      <div className="flex gap-2 mb-4">
-        <div className="relative flex-1">
+      <div className="flex flex-wrap @[18rem]:flex-nowrap gap-2 mb-4">
+        <div className="relative w-full @[18rem]:w-auto @[18rem]:flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
@@ -418,7 +419,7 @@ export default function Sidebar({
           mobileContentClassName="w-auto max-w-[calc(100vw-2rem)] p-0 bg-transparent border-0 shadow-none [&>button]:hidden !duration-200 data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-left-0 data-[state=closed]:!slide-out-to-left-0 data-[state=open]:!zoom-in-100 data-[state=closed]:!zoom-out-100"
           trigger={
             <button
-              className={`px-3 py-2 rounded-md border transition-colors duration-300 flex items-center gap-2 cursor-pointer ${
+              className={`flex-1 @[18rem]:flex-initial justify-center px-3 py-2 rounded-md border transition-colors duration-300 flex items-center gap-2 cursor-pointer ${
                 isCustomDateTime
                   ? "border-brand/40 bg-brand/5 text-brand hover:bg-brand/10"
                   : "border-border-subtle bg-surface-input text-primary hover:border-border-strong"
@@ -462,7 +463,7 @@ export default function Sidebar({
           mobileContentClassName="w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] p-4 sm:p-3 rounded-lg bg-surface-raised border-border-muted text-fg-strong [&>button]:top-3 [&>button]:right-3 !duration-200 data-[state=open]:!slide-in-from-top-0 data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-left-0 data-[state=closed]:!slide-out-to-left-0 data-[state=open]:!zoom-in-100 data-[state=closed]:!zoom-out-100"
           trigger={
             <button
-              className={`px-3 py-2 rounded-md border transition-colors duration-300 flex items-center gap-2 cursor-pointer ${
+              className={`flex-1 @[18rem]:flex-initial justify-center px-3 py-2 rounded-md border transition-colors duration-300 flex items-center gap-2 cursor-pointer ${
                 hasActiveFilter
                   ? "border-brand/40 bg-brand/5 text-brand hover:bg-brand/10"
                   : "border-border-subtle bg-surface-input text-primary hover:border-border-strong"
@@ -645,17 +646,17 @@ export default function Sidebar({
                               handleToggle(facility.id);
                             }}
                           >
-                            <div className="flex justify-between items-center w-full mr-1 sm:mr-2 text-left">
-                              <div className="font-normal flex flex-col sm:block min-w-0">
+                            <div className="flex justify-between items-center gap-2 w-full mr-1 sm:mr-2 text-left">
+                              <div className="font-normal flex flex-col sm:@sm:block min-w-0">
                                 <span className="font-mono font-semibold text-[13px]">
                                   {facility.name}
                                 </span>
                                 {BUILDING_NAMES[facility.name] && (
                                   <>
-                                    <span className="text-secondary/80 font-extralight mx-1 hidden sm:inline">
+                                    <span className="text-secondary/80 font-extralight mx-1 hidden sm:@sm:inline">
                                       -
                                     </span>
-                                    <span className="text-sm text-secondary/90 sm:text-primary">
+                                    <span className="text-sm text-secondary/90 sm:@sm:text-primary">
                                       {BUILDING_NAMES[facility.name]}
                                     </span>
                                   </>
